@@ -1,0 +1,13 @@
+# Secrets — NEVER commit
+.env
+.env.*
+!.env.example
+
+# Runtime state (lives on the server)
+apartment_state.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/

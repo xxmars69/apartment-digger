@@ -177,7 +177,64 @@ def fetch_storia(session):
     return out
 
 
-SOURCES = [fetch_olx, fetch_storia]
+def fetch_publi24(session):
+    """publi24.ro via its JSON-LD ItemList. (romimo.ro proxies the same data.)
+    No structured location/phone → best-effort location from the title."""
+    url = ("https://www.publi24.ro/anunturi/imobiliare/de-inchiriat/apartamente/"
+           "bucuresti/?commercial=false&maxprice=" + str(MAX_PRICE_EUR))
+    r = session.get(url, headers={"Accept": "text/html"}, timeout=30)
+    r.raise_for_status()
+    m = re.search(r'<script[^>]*application/ld\+json[^>]*>(.*?)</script>', r.text, re.S)
+    if not m:
+        return []
+    try:
+        data = json.loads(m.group(1).strip(), strict=False)
+    except Exception as e:
+        log(f"publi24 ld+json parse failed: {e}")
+        return []
+    import html as _html
+    out = []
+    for it in data.get("itemListElement", []):
+        if not isinstance(it, dict) or not it.get("url"):
+            continue
+        title = _html.unescape((it.get("name") or "").strip())
+        href = it["url"]
+        u = href if href.startswith("http") else "https://www.publi24.ro/" + href.lstrip("/")
+        imgs = it.get("image") or []
+        photo = None
+        if imgs:
+            photo = imgs[0].get("contentUrl") if isinstance(imgs[0], dict) else imgs[0]
+        offers = it.get("offers") or {}
+        pv = offers.get("price")
+        cur = offers.get("priceCurrency", "")
+        try:
+            num = float(pv)
+            pv = str(int(num))
+            # publi24 mislabels RON prices as EUR; a >300 "EUR" value is really RON.
+            if num > MAX_PRICE_EUR and cur == "EUR":
+                cur = "RON"
+        except Exception:
+            pass
+        price = f"{pv} {cur}".strip() if pv else "?"
+        # Best-effort location from the title (publi24 has no structured field).
+        loc_text = None
+        ms = re.search(r"(Sector(?:ul)?\s*\d)", title, re.I)
+        if ms:
+            loc_text = ms.group(1)
+        else:
+            head = re.split(r"[-,|/]", title)[0].strip()
+            if 3 <= len(head) <= 30:
+                loc_text = head
+        maps = maps_link(query=loc_text + " Bucuresti") if loc_text else None
+        out.append({
+            "source": "PUBLI24", "uid": f"publi24:{u}", "title": title, "price": price,
+            "phone": None, "loc_text": loc_text, "maps_url": maps, "url": u,
+            "photo": photo, "promoted": False,
+        })
+    return out
+
+
+SOURCES = [fetch_olx, fetch_storia, fetch_publi24]
 
 
 # --------------------------------------------------------------------------- #

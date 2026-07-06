@@ -167,11 +167,16 @@ def fetch_storia(session):
         maps = maps_link(query=(loc_text + " Bucuresti") if loc_text else None)
         imgs = it.get("images") or []
         photo = (imgs[0].get("medium") or imgs[0].get("large")) if imgs else None
-        href = (it.get("href", "") or "").replace("[lang]", "ro").lstrip("/")
+        slug = it.get("slug") or ""
+        if slug:
+            listing_url = "https://www.storia.ro/ro/oferta/" + slug
+        else:
+            href = (it.get("href", "") or "").replace("[lang]", "ro").replace("/ad/", "/oferta/").lstrip("/")
+            listing_url = "https://www.storia.ro/" + href
         out.append({
             "source": "STORIA", "uid": f"storia:{it.get('id')}", "title": it.get("title", ""),
             "price": price, "phone": None, "loc_text": loc_text, "maps_url": maps,
-            "url": "https://www.storia.ro/" + href, "photo": photo,
+            "url": listing_url, "photo": photo,
             "promoted": bool(it.get("isPromoted")),
         })
     return out

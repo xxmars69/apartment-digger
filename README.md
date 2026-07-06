@@ -38,9 +38,9 @@ Each notification looks like this:
 |--------|--------|-------|
 | OLX | ✅ | full data incl. phone + exact GPS pin |
 | Storia | ✅ | full data (phone hidden by the site) |
-| Romimo | 🚧 | planned |
-| Publi24 | 🚧 | planned |
-| Imoradar24 | 🚧 | planned |
+| Publi24 | ✅ | JSON-LD; basic data, location best-effort |
+| Romimo | ✅ | same data as Publi24 (covered by it) |
+| Imoradar24 | ⏭️ | skipped — JS SPA aggregator, mostly duplicates |
 | Imobiliare.ro | ⚠️ | anti-bot; needs a residential IP |
 | Facebook groups | ⚠️ | requires a logged-in session; not reliable server-side |
 
@@ -66,7 +66,18 @@ Installs a `systemd` timer that runs the bot every 3 minutes.
 - Optional env: `MAX_PRICE_EUR` (default 300), `MAX_NOTIFY_PER_RUN`.
 - Runtime memory is kept in `apartment_state.json` (also git-ignored).
 
+## 🖥️ Where to run it
+
+Anything that stays on and has internet works — it's a featherweight task
+(~2 s of work every few minutes):
+
+- **A small cloud VM** (e.g. Oracle Cloud Free Tier) — always on, set-and-forget.
+- **A Raspberry Pi** at home (a Pi Zero 2 W is plenty, ~1 W ≈ pennies/month) — its
+  residential IP also helps with sites that block datacenter IPs.
+- **An old Android phone** via [Termux](https://termux.dev) — free, but disable
+  battery optimization so Android doesn't kill it.
+
 ## 📄 License
 
-**All Rights Reserved** — see [LICENSE](LICENSE). The code is public for
-demonstration only; copying or reuse is not permitted.
+[MIT](LICENSE) — free to use, copy, modify and share. Attribution appreciated
+but not required.
